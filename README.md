@@ -24,8 +24,3 @@ TaskFlow es una aplicación que permite la organización y la gestión de tus ta
 -Copiar el servidor: http://localhost:8443/
 
 # Estructura
-<<<<<<< HEAD
-
-=======
-![Página Principal](./Images/Estructura.jpeg)
->>>>>>> 8267611 (README corregido)
