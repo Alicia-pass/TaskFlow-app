@@ -16,6 +16,10 @@
         <section class="tasks-section" aria-labelledby="tasks-title">
           <div class="section-heading"><h2 id="tasks-title">Tus tareas</h2>
             <span id="task-count" class="muted">0 tareas</span></div>
+          <form id="task-search-form" class="task-search" role="search">
+            <input id="task-search" type="search" name="query" placeholder="Buscar tareas" aria-label="Buscar tareas" autocomplete="off" />
+            <button type="submit" class="button button-primary">Buscar</button>
+          </form>
           <nav class="task-filters" aria-label="Filtros de tareas">
             <button type="button" data-filter="all" aria-pressed="true">Todas</button>
             <button type="button"  data-filter="pending" aria-pressed="false">Pendientes</button>

@@ -93,12 +93,17 @@ textarea { min-height: 90px; resize: vertical; }
   .welcome { align-items: stretch; flex-direction: column; }
   .welcome .button { width: 100%; }
   .form-actions .button { flex: 1; }
+  .task-search { flex-direction: column; }
+  .task-search .button { width: 100%; }
 }
 .task-item{animation:fadeIn 0.3s ease-in-out;}
 .task-item.is-completed{animation:fadeOut 0.3s ease-in-out;}
 @keyframes taskAppear{0%{opacity:0;transform:translateY(-10px);}100%{opacity:1;transform:translateY(0);}}
 button {transition: background-color 0.2s ease, color 0.2s ease;}
 button:hover {transition: background-color 0.2s ease, color 0.2s ease;}
+.task-search { display: flex; gap: 8px; margin-bottom: 16px; }
+.task-search input { flex: 1; min-width: 0; }
+.task-search .button { flex-shrink: 0; }
 .task-filters {display: flex; gap: 8px; margin-bottom: 16px;}
 .task-filters .filter-button {padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: white; color: #514b5c; font-size: 14px; font-weight: 500;}
 .task-filters button[aria-pressed="true"] {background: var(--accent); color: white; border-color: var(--accent);}

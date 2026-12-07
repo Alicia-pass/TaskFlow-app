@@ -9,6 +9,7 @@ let tasks = loadTasks();
 let storageAvailable = true;
 let statusMessage = "";
 let currentFilter = "all";
+let searchQuery = "";
 
 // Lee las tareas guardadas en localStorage y descarta las que no tienen un título válido.
 function loadTasks() {
@@ -47,11 +48,19 @@ function renderStatistics() {
   find("#task-count").textContent = `${tasks.length} ${tasks.length === 1 ? "tarea" : "tareas"}`;
 }
 
+// Indica si el título o la descripción de una tarea contienen el texto buscado.
+function matchesSearch(task) {
+  if (!searchQuery) return true;
+  const haystack = `${task.title} ${task.description}`.toLocaleLowerCase();
+  return haystack.includes(searchQuery.toLocaleLowerCase());
+}
+
 // Pinta en la lista solo las tareas del filtro activo y el mensaje de lista vacía.
 function renderTasks() 
 {
   const fragment = document.createDocumentFragment();
   const filteredTasks = tasks.filter((task) => {
+    if (!matchesSearch(task)) return false;
     if (currentFilter === "pending") return !task.completed;
     if (currentFilter === "completed") return task.completed;
     return true;
@@ -74,7 +83,9 @@ function renderTasks()
   find("#tasks").replaceChildren(fragment);
   find("#empty").hidden = filteredTasks.length > 0;
   if (tasks.length > 0 && filteredTasks.length === 0) {
-    find("#empty").textContent = currentFilter === "pending" ? "No hay tareas pendientes." : "No hay tareas completadas.";
+    find("#empty").textContent = searchQuery
+      ? "No hay tareas que coincidan con la búsqueda."
+      : currentFilter === "pending" ? "No hay tareas pendientes." : "No hay tareas completadas.";
   } else {
     find("#empty").textContent = "Todavía no tienes tareas.\nAñade tu primera tarea.";
   }
@@ -182,6 +193,13 @@ find("#tasks").addEventListener("click", (event) => {
   const nextItem = [...find("#tasks").children].find((node) => node.dataset.id === nextId);
   (nextItem ? find('input[type="checkbox"]', nextItem) : find("#new-task")).focus();
 });
+// Filtra la lista con el texto de la barra de búsqueda.
+find("#task-search-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  searchQuery = String(new FormData(event.currentTarget).get("query") || "").trim();
+  renderTasks();
+});
+
 // Cambia el filtro (todas, pendientes o completadas) y vuelve a pintar la lista.
 document.querySelectorAll(".filter-button").forEach((button) => {
   button.addEventListener("click", () => {
