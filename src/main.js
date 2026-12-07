@@ -1,4 +1,5 @@
 const STORAGE_KEY = "taskflow-tasks";
+// Busca un elemento del DOM por selector, dentro de document o de un nodo concreto.
 const find = (selector, root = document) => root.querySelector(selector);
 const taskTemplate = find("#task-template");
 const formTemplate = find("#task-form-template");
@@ -9,6 +10,7 @@ let storageAvailable = true;
 let statusMessage = "";
 let currentFilter = "all";
 
+// Lee las tareas guardadas en localStorage y descarta las que no tienen un título válido.
 function loadTasks() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
@@ -28,6 +30,7 @@ function loadTasks() {
   }
 }
 
+// Guarda la lista de tareas en localStorage y marca si el almacenamiento está disponible.
 function persist() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
@@ -35,6 +38,7 @@ function persist() {
   } catch { storageAvailable = false; }
 }
 
+// Actualiza los contadores de total, pendientes, completadas y el texto del recuento.
 function renderStatistics() {
   const completed = tasks.filter((task) => task.completed).length;
   find("#total").textContent = tasks.length;
@@ -43,6 +47,7 @@ function renderStatistics() {
   find("#task-count").textContent = `${tasks.length} ${tasks.length === 1 ? "tarea" : "tareas"}`;
 }
 
+// Pinta en la lista solo las tareas del filtro activo y el mensaje de lista vacía.
 function renderTasks() 
 {
   const fragment = document.createDocumentFragment();
@@ -75,6 +80,7 @@ function renderTasks()
   }
 }
 
+// Muestra el mensaje de estado, o un aviso si no se puede usar el almacenamiento.
 function renderStatus() {
   const status = find("#status");
   status.classList.toggle("is-warning", !storageAvailable);
@@ -82,22 +88,26 @@ function renderStatus() {
     : "No se pueden guardar los cambios en este navegador. Solo se conservarán mientras la página siga abierta.";
 }
 
+// Vuelve a dibujar estadísticas, lista de tareas y mensaje de estado.
 function render() {
   renderStatistics();
   renderTasks();
   renderStatus();
 }
 
+// Abre o cierra el formulario de nueva tarea y mueve el foco al control adecuado.
 function setFormOpen(open) {
   find("#form-host").hidden = !open;
   find("#new-task").setAttribute("aria-expanded", String(open));
   (open ? find("#task-title") : find("#new-task")).focus();
 }
 
+// Alterna la visibilidad del formulario al pulsar el botón de nueva tarea.
 find("#new-task").addEventListener("click", () => {
   setFormOpen(find("#form-host").hidden);
 });
 
+// Cierra el formulario con Escape y borra lo escrito.
 find("#task-form").addEventListener("keydown", (event) => {
   if (event.key === "Escape") {
     event.preventDefault();
@@ -105,6 +115,7 @@ find("#task-form").addEventListener("keydown", (event) => {
   }
 });
 
+// Crea una tarea nueva a partir del formulario, la guarda y actualiza la vista.
 find("#task-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -130,7 +141,9 @@ find("#task-form").addEventListener("submit", (event) => {
   setFormOpen(false);
 });
 
+// Quita el error de validación del título en cuanto el usuario vuelve a escribir.
 find("#task-title").addEventListener("input", (event) => event.target.setCustomValidity(""));
+// Al cancelar el formulario, limpia el aviso, el mensaje de estado y lo cierra.
 find("#task-form").addEventListener("reset", () => {
   find("#task-title").setCustomValidity("");
   statusMessage = "";
@@ -138,6 +151,7 @@ find("#task-form").addEventListener("reset", () => {
   setFormOpen(false);
 });
 
+// Marca una tarea como completada o pendiente al cambiar su casilla.
 find("#tasks").addEventListener("change", (event) => {
   if (!event.target.matches('input[type="checkbox"]')) return;
   const id = event.target.closest(".task-item").dataset.id;
@@ -154,6 +168,7 @@ find("#tasks").addEventListener("change", (event) => {
   renderTasks();
 });
 
+// Elimina la tarea del botón pulsado, guarda el cambio y devuelve el foco a otra tarea.
 find("#tasks").addEventListener("click", (event) => {
   const button = event.target.closest(".delete-task");
   if (!button) return;
@@ -167,6 +182,7 @@ find("#tasks").addEventListener("click", (event) => {
   const nextItem = [...find("#tasks").children].find((node) => node.dataset.id === nextId);
   (nextItem ? find('input[type="checkbox"]', nextItem) : find("#new-task")).focus();
 });
+// Cambia el filtro (todas, pendientes o completadas) y vuelve a pintar la lista.
 document.querySelectorAll(".filter-button").forEach((button) => {
   button.addEventListener("click", () => {
     currentFilter = button.dataset.filter;
