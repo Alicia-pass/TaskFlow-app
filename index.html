@@ -10,7 +10,9 @@
     <main class="workspace">
       <section class="task-space" aria-labelledby="welcome-title">
         <div class="wordmark">TaskFlow<span>.</span></div>
-        <header class="welcome"><div><h1 id="welcome-title">Tus tareas</h1><p class="muted">Una cosa cada vez.</p></div><button id="new-task" type="button" class="button button-primary" aria-expanded="false" aria-controls="form-host"><span aria-hidden="true">+</span>Nueva tarea</button></header>
+        <header class="welcome"><div><h1 id="welcome-title">Tus tareas</h1><p class="muted">Una cosa cada vez.</p></div>
+        <button id="new-task" type="button" class="button button-primary" aria-expanded="false" aria-controls="form-host">
+          <span aria-hidden="true">+</span>Nueva tarea</button></header>
         <div id="form-host" hidden></div>
         <p id="status" class="status muted" role="status" aria-live="polite"></p>
         <section class="tasks-section" aria-labelledby="tasks-title">
@@ -21,9 +23,9 @@
             <button type="submit" class="button button-primary">Buscar</button>
           </form>
           <nav class="task-filters" aria-label="Filtros de tareas">
-            <button type="button" data-filter="all" aria-pressed="true">Todas</button>
-            <button type="button"  data-filter="pending" aria-pressed="false">Pendientes</button>
-            <button type="button"  data-filter="completed" aria-pressed="false">Completadas</button>
+            <button type="button" class="filter-button" data-filter="all" aria-pressed="true">Todas</button>
+            <button type="button" class="filter-button" data-filter="pending" aria-pressed="false">Pendientes</button>
+            <button type="button" class="filter-button" data-filter="completed" aria-pressed="false">Completadas</button>
           </nav>
           <p id="empty" class="empty">Todavía no tienes tareas.<br />Añade tu primera tarea.</p>
           <ul id="tasks" class="task-list"></ul>
@@ -43,9 +45,12 @@
     <template id="task-form-template">
       <form id="task-form" class="task-form">
         <h2>Nueva tarea</h2>
-        <div class="field-group"><label for="task-title">Título de la tarea <span class="required-note">(obligatorio)</span></label><input id="task-title" name="title" placeholder="Por ejemplo, preparar la reunión" required maxlength="160" autocomplete="off" /></div>
-        <div class="field-group"><label for="task-description">Descripción <span class="required-note">(opcional)</span></label><textarea id="task-description" name="description" placeholder="Añade algún detalle si lo necesitas" rows="2" maxlength="1000"></textarea></div>
-        <div class="form-actions"><button type="reset" class="button button-secondary">Cancelar</button><button type="submit" class="button button-primary"><span aria-hidden="true">+</span>Añadir tarea</button></div>
+        <div class="field-group"><label for="task-title">Título de la tarea <span class="required-note">(obligatorio)</span></label>
+        <input id="task-title" name="title" placeholder="Por ejemplo, preparar la reunión" required maxlength="160" autocomplete="off" /></div>
+        <div class="field-group"><label for="task-description">Descripción <span class="required-note">(opcional)</span></label>
+        <textarea id="task-description" name="description" placeholder="Añade algún detalle si lo necesitas" rows="2" maxlength="1000"></textarea></div>
+        <div class="form-actions"><button type="reset" class="button button-secondary">Cancelar</button><button type="submit" class="button button-primary">
+        <span aria-hidden="true">+</span>Añadir tarea</button></div>
       </form>
     </template>
 
@@ -53,7 +58,9 @@
       <li class="task-item">
         <label class="task-checkbox"><input type="checkbox" /><span class="checkbox-label">Completar tarea</span></label>
         <div class="task-content"><h3 class="task-title"></h3><p class="task-description muted"></p></div>
-        <button type="button" class="delete-task" data-action="delete" aria-label="Eliminar tarea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6" /></svg></button>
+        <button type="button" class="delete-task" data-action="delete" aria-label="Eliminar tarea">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6" /></svg></button>
       </li>
     </template>
     <script type="module" src="./src/main.js"></script>
