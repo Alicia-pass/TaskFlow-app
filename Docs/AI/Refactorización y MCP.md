@@ -1,0 +1,24 @@
+# Refactorización
+
+Hemos realizado varios cambios en el código para mejorar su estructura y su organización.
+Hemos conservado todas las funcionalidades del código.
+
+# Cambios realizados
+
+    1. Creación de una constante para los filtros: se ha llamado FILTERS y así tenemos los filtros "all", "pending" y "completed" en un único sitio y podemos llamarlo cuando sea necesario.
+
+    2. Creación de objeto elements: hemos agrupado todas las referencias de HTML en un mismo objeto para que resulte más sencillo localizarlos y acceder a ellos.
+
+    3. Creación de la función isValidTask(): sirve para comprobar si los datos son válidos (que sea un objeto, que el título sea una cadena de texto y que no este vacío), también lo hemos incorporado en la función loadTasks() para que se descarten de LocalStorage las tareas que no cumplen con los requisitos.
+
+    4. Hemos separado la búsqueda y el filtrado: hemos creado dos funciones separadas para cada acción. La función matchesSearch() para comprobar si aparece el texto introducido por el usuario. Y la función getFiltredTasks() para que solo muestre las tareas que coincidan con la búsqueda.
+
+    5. Hemos creado la función createTaskElement(): así utilizamos la plantilla HTML para la cración de tareas y evitamos volver a repetir el proceso
+
+    6. Hemos simplificado la función renderTasks(): utiliza la función getFiltredTasks() para obtener las tareas que tienen que aparecer y la función createTaskElement() para crear los elementos visuales que necesita. Tambén se han cambiado el texto de los mensajes que muestra.
+
+    7. Hemos creado la función setFilter(): así se centraliza el cambio de filtro y se separa la acción lógica de la parte que contiene la creación de los botones.
+
+    8. Hemos documentado que hace cada función para mejorar el orden y la comprensión del código.
+
+

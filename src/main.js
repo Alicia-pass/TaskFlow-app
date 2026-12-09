@@ -1,15 +1,56 @@
 const STORAGE_KEY = "taskflow-tasks";
-// Busca un elemento del DOM por selector, dentro de document o de un nodo concreto.
 const find = (selector, root = document) => root.querySelector(selector);
-const taskTemplate = find("#task-template");
-const formTemplate = find("#task-form-template");
-find("#form-host").append(formTemplate.content.cloneNode(true));
+// Insertamos filtros
+const FILTERS = {
+  ALL: "all",
+  PENDING: "pending",
+  COMPLETED: "completed",
+};
+
+// Insertamos plantillas
+const taskTemplate = document.querySelector("#task-template");
+const formTemplate = document.querySelector("#task-form-template");
+
+// Insertamos el formulario antes de buscar sus elementos.
+document.querySelector("#form-host").append(
+  formTemplate.content.cloneNode(true)
+);
+
+// Referencias de los elementos principales
+const elements = {
+  tasks: document.querySelector("#tasks"),
+  empty: document.querySelector("#empty"),
+  status: document.querySelector("#status"),
+  total: document.querySelector("#total"),
+  pending: document.querySelector("#pending"),
+  completed: document.querySelector("#completed"),
+  taskCount: document.querySelector("#task-count"),
+  formHost: document.querySelector("#form-host"),
+  newTask: document.querySelector("#new-task"),
+  taskForm: document.querySelector("#task-form"),
+  taskTitle: document.querySelector("#task-title"),
+  searchForm: document.querySelector("#task-search-form"),
+  taskTemplate,
+  filterButtons: document.querySelectorAll(".filter-button"),
+};
 
 let tasks = loadTasks();
+
 let storageAvailable = true;
 let statusMessage = "";
-let currentFilter = "all";
+let currentFilter = FILTERS.ALL;
 let searchQuery = "";
+
+// Comprueba si un objeto es una tarea válida (tiene un título no vacío).
+function isValidTask(task) {
+  return (
+    task !== null &&
+    typeof task === "object" &&
+    !Array.isArray(task) &&
+    typeof task.title === "string" &&
+    task.title.trim().length > 0
+  );
+}
 
 // Lee las tareas guardadas en localStorage y descarta las que no tienen un título válido.
 function loadTasks() {
@@ -19,7 +60,7 @@ function loadTasks() {
     if (!Array.isArray(saved)) return [];
 
     return saved
-      .filter((task) => task && typeof task.title === "string")
+      .filter(isValidTask)
       .map((task) => ({
         ...task,
         id: task.id ?? crypto.randomUUID(),
@@ -42,10 +83,10 @@ function persist() {
 // Actualiza los contadores de total, pendientes, completadas y el texto del recuento.
 function renderStatistics() {
   const completed = tasks.filter((task) => task.completed).length;
-  find("#total").textContent = tasks.length;
-  find("#pending").textContent = tasks.length - completed;
-  find("#completed").textContent = completed;
-  find("#task-count").textContent = `${tasks.length} ${tasks.length === 1 ? "tarea" : "tareas"}`;
+  elements.total.textContent = tasks.length;
+  elements.pending.textContent = tasks.length - completed;
+  elements.completed.textContent = completed;
+  elements.taskCount.textContent = `${tasks.length} ${tasks.length === 1 ? "tarea" : "tareas"}`;
 }
 
 // Indica si el título o la descripción de una tarea contienen el texto buscado.
@@ -55,45 +96,84 @@ function matchesSearch(task) {
   return haystack.includes(searchQuery.toLocaleLowerCase());
 }
 
-// Pinta en la lista solo las tareas del filtro activo y el mensaje de lista vacía.
-function renderTasks() 
-{
-  const fragment = document.createDocumentFragment();
-  const filteredTasks = tasks.filter((task) => {
+//Comprueba si una tarea coincide con el filtro actual y la búsqueda.
+function getFilteredTasks() {
+  return tasks.filter((task) => {
     if (!matchesSearch(task)) return false;
-    if (currentFilter === "pending") return !task.completed;
-    if (currentFilter === "completed") return task.completed;
+    if (currentFilter === FILTERS.PENDING) {
+      return !task.completed;
+    }
+
+    if (currentFilter === FILTERS.COMPLETED) {
+      return task.completed;
+    }
+
     return true;
   });
+}
+
+//Crea el elemento de la tarea a partir de la plantilla y los datos de la tarea.
+function createTaskElement(task) {
+  const clone = taskTemplate.content.cloneNode(true);
+  const item = find(".task-item", clone);
+
+  item.dataset.id = String(task.id);
+  item.classList.toggle("is-completed", task.completed);
+
+  find(".task-title", clone).textContent = task.title;
+
+  const description = find(".task-description", clone);
+  description.textContent = task.description;
+  description.hidden = !task.description;
+
+  const checkbox = find('input[type="checkbox"]', clone);
+  checkbox.checked = task.completed;
+
+  find(".checkbox-label", clone).textContent =
+    `${task.completed ? "Marcar como pendiente" : "Completar"}: ${task.title}`;
+
+  find(".delete-task", clone).setAttribute(
+    "aria-label",
+    `Eliminar: ${task.title}`
+  );
+
+  return clone;
+}
+
+// Pinta la lista de las tareas que coinciden con el filtro y la búsqueda
+function renderTasks() {
+  const fragment = document.createDocumentFragment();
+  const filteredTasks = getFilteredTasks();
+
   filteredTasks.forEach((task) => {
-    const clone = taskTemplate.content.cloneNode(true);
-    const item = find(".task-item", clone);
-    item.dataset.id = String(task.id);
-    item.classList.toggle("is-completed", task.completed);
-    find(".task-title", clone).textContent = task.title;
-    const description = find(".task-description", clone);
-    description.textContent = task.description;
-    description.hidden = !task.description;
-    const checkbox = find('input[type="checkbox"]', clone);
-    checkbox.checked = task.completed;
-    find(".checkbox-label", clone).textContent = `${task.completed ? "Marcar como pendiente" : "Completar"}: ${task.title}`;
-    find(".delete-task", clone).setAttribute("aria-label", `Eliminar: ${task.title}`);
-    fragment.append(clone);
-  });
-  find("#tasks").replaceChildren(fragment);
-  find("#empty").hidden = filteredTasks.length > 0;
-  if (tasks.length > 0 && filteredTasks.length === 0) {
-    find("#empty").textContent = searchQuery
-      ? "No hay tareas que coincidan con la búsqueda."
-      : currentFilter === "pending" ? "No hay tareas pendientes." : "No hay tareas completadas.";
+    fragment.append(createTaskElement(task)); });
+
+  elements.tasks.replaceChildren(fragment);
+
+  elements.empty.hidden = filteredTasks.length > 0;
+
+  if (filteredTasks.length > 0) {
+    elements.empty.textContent = "";
+  } else if (tasks.length === 0) {
+    elements.empty.textContent =
+      "Todavía no tienes tareas.\nAñade tu primera tarea.";
+  } else if (searchQuery) {
+    elements.empty.textContent =
+      "No hay tareas que coincidan con la búsqueda.";
+  } else if (currentFilter === FILTERS.PENDING) {
+    elements.empty.textContent =
+      "No hay tareas pendientes.";
+  } else if (currentFilter === FILTERS.COMPLETED) {
+    elements.empty.textContent =
+      "No hay tareas completadas.";
   } else {
-    find("#empty").textContent = "Todavía no tienes tareas.\nAñade tu primera tarea.";
+    elements.empty.textContent = "No hay ninguna tarea.";
   }
 }
 
 // Muestra el mensaje de estado, o un aviso si no se puede usar el almacenamiento.
 function renderStatus() {
-  const status = find("#status");
+  const status = elements.status;
   status.classList.toggle("is-warning", !storageAvailable);
   status.textContent = storageAvailable ? statusMessage
     : "No se pueden guardar los cambios en este navegador. Solo se conservarán mientras la página siga abierta.";
@@ -108,9 +188,9 @@ function render() {
 
 // Abre o cierra el formulario de nueva tarea y mueve el foco al control adecuado.
 function setFormOpen(open) {
-  find("#form-host").hidden = !open;
-  find("#new-task").setAttribute("aria-expanded", String(open));
-  (open ? find("#task-title") : find("#new-task")).focus();
+  elements.formHost.hidden = !open;
+  elements.newTask.setAttribute("aria-expanded", String(open));
+  (open ? elements.taskTitle : elements.newTask).focus();
 }
 
 // Alterna la visibilidad del formulario al pulsar el botón de nueva tarea.
@@ -193,22 +273,40 @@ find("#tasks").addEventListener("click", (event) => {
   const nextItem = [...find("#tasks").children].find((node) => node.dataset.id === nextId);
   (nextItem ? find('input[type="checkbox"]', nextItem) : find("#new-task")).focus();
 });
-// Filtra la lista con el texto de la barra de búsqueda.
+// Maneja la entrada de texto en el campo de búsqueda.
+find("#task-search-form").addEventListener("submit", (event) => {
+    if (event.target.name !== "query") return;
+  searchQuery = event.target.value.trim();
+  renderTasks();
+});
+
+//Evita que el formulario de búsqueda recargue la página y guarda el texto buscado.
 find("#task-search-form").addEventListener("submit", (event) => {
   event.preventDefault();
-  searchQuery = String(new FormData(event.currentTarget).get("query") || "").trim();
+  searchQuery = String(
+    new FormData(event.currentTarget).get("query") || "").trim();
+
   renderTasks();
 });
 
 // Cambia el filtro (todas, pendientes o completadas) y vuelve a pintar la lista.
-document.querySelectorAll(".filter-button").forEach((button) => {
+function setFilter(filter) {
+  if (!Object.values(FILTERS).includes(filter)) {
+    return;
+  }
+  currentFilter = filter;
+   elements.filterButtons.forEach((button) => {
+    const isActive = button.dataset.filter === currentFilter;
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+
+  render();
+}
+
+elements.filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
-    currentFilter = button.dataset.filter;
-
-    document.querySelectorAll(".filter-button").forEach((item) => {
-      item.setAttribute("aria-pressed", String(item === button));
-    });
-
-    render();
+    setFilter(button.dataset.filter);
   });
 });
+
+render();
