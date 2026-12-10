@@ -27,6 +27,17 @@
             <button type="button" class="filter-button" data-filter="pending" aria-pressed="false">Pendientes</button>
             <button type="button" class="filter-button" data-filter="completed" aria-pressed="false">Completadas</button>
           </nav>
+          <div class="category-filter">
+            <label for="category-filter">Categoría</label>
+            <select id="category-filter" aria-label="Filtrar por categoría">
+              <option value="all">Todas las categorías</option>
+              <option value="work">Trabajo</option>
+              <option value="personal">Personal</option>
+              <option value="study">Estudio</option>
+              <option value="home">Hogar</option>
+              <option value="uncategorized">Sin categoría</option>
+            </select>
+          </div>
           <p id="empty" class="empty">Todavía no tienes tareas.<br />Añade tu primera tarea.</p>
           <ul id="tasks" class="task-list"></ul>
         </section>
@@ -49,6 +60,14 @@
         <input id="task-title" name="title" placeholder="Por ejemplo, preparar la reunión" required maxlength="160" autocomplete="off" /></div>
         <div class="field-group"><label for="task-description">Descripción <span class="required-note">(opcional)</span></label>
         <textarea id="task-description" name="description" placeholder="Añade algún detalle si lo necesitas" rows="2" maxlength="1000"></textarea></div>
+        <div class="field-group"><label for="task-category">Categoría</label>
+        <select id="task-category" name="category">
+          <option value="uncategorized">Sin categoría</option>
+          <option value="work">Trabajo</option>
+          <option value="personal">Personal</option>
+          <option value="study">Estudio</option>
+          <option value="home">Hogar</option>
+        </select></div>
         <div class="form-actions"><button type="reset" class="button button-secondary">Cancelar</button><button type="submit" class="button button-primary">
         <span aria-hidden="true">+</span>Añadir tarea</button></div>
       </form>
@@ -57,10 +76,37 @@
     <template id="task-template">
       <li class="task-item">
         <label class="task-checkbox"><input type="checkbox" /><span class="checkbox-label">Completar tarea</span></label>
-        <div class="task-content"><h3 class="task-title"></h3><p class="task-description muted"></p></div>
-        <button type="button" class="delete-task" data-action="delete" aria-label="Eliminar tarea">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6" /></svg></button>
+        <div class="task-content">
+          <div class="task-display">
+            <h3 class="task-title"></h3>
+            <p class="task-description muted"></p>
+            <span class="task-category"></span>
+          </div>
+          <form class="task-edit-form" hidden>
+            <div class="field-group"><label class="edit-title-label">Título</label>
+            <input class="edit-title" name="title" required maxlength="160" /></div>
+            <div class="field-group"><label class="edit-description-label">Descripción</label>
+            <textarea class="edit-description" name="description" rows="2" maxlength="1000"></textarea></div>
+            <div class="field-group"><label class="edit-category-label">Categoría</label>
+            <select class="edit-category" name="category">
+              <option value="uncategorized">Sin categoría</option>
+              <option value="work">Trabajo</option>
+              <option value="personal">Personal</option>
+              <option value="study">Estudio</option>
+              <option value="home">Hogar</option>
+            </select></div>
+            <div class="form-actions">
+              <button type="button" class="button button-secondary cancel-edit">Cancelar</button>
+              <button type="submit" class="button button-primary">Guardar</button>
+            </div>
+          </form>
+        </div>
+        <div class="task-actions">
+          <button type="button" class="edit-task button button-secondary">Editar</button>
+          <button type="button" class="delete-task" data-action="delete" aria-label="Eliminar tarea">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 7h16M9 7V4h6v3M7 7l1 14h8l1-14M10 11v6M14 11v6" /></svg></button>
+        </div>
       </li>
     </template>
     <script type="module" src="./src/main.js"></script>

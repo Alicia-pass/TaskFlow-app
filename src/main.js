@@ -6,6 +6,15 @@ const FILTERS = {
   PENDING: "pending",
   COMPLETED: "completed",
 };
+// Insertamos categorías
+const CATEGORIES = [
+  { value: "work", label: "Trabajo" },
+  { value: "personal", label: "Personal" },
+  { value: "study", label: "Estudio" },
+  { value: "home", label: "Ocio" },
+  { value: "uncategorized", label: "Sin categoría" },
+];
+const ALL_CATEGORIES = "all";
 
 // Insertamos plantillas
 const taskTemplate = document.querySelector("#task-template");
@@ -29,7 +38,9 @@ const elements = {
   newTask: document.querySelector("#new-task"),
   taskForm: document.querySelector("#task-form"),
   taskTitle: document.querySelector("#task-title"),
+  taskCategory: document.querySelector("#task-category"),
   searchForm: document.querySelector("#task-search-form"),
+  categoryFilter: document.querySelector("#category-filter"),
   taskTemplate,
   filterButtons: document.querySelectorAll(".filter-button"),
 };
@@ -39,6 +50,7 @@ let tasks = loadTasks();
 let storageAvailable = true;
 let statusMessage = "";
 let currentFilter = FILTERS.ALL;
+let currentCategory = ALL_CATEGORIES;
 let searchQuery = "";
 
 // Comprueba si un objeto es una tarea válida (tiene un título no vacío).
@@ -66,6 +78,9 @@ function loadTasks() {
         id: task.id ?? crypto.randomUUID(),
         description: typeof task.description === "string" ? task.description : "",
         completed: Boolean(task.completed),
+        category: CATEGORIES.some((category) => category.value === task.category)
+          ? task.category
+          : "uncategorized",
       }));
   } catch {
     return [];
@@ -90,24 +105,32 @@ function renderStatistics() {
 }
 
 // Indica si el título o la descripción de una tarea contienen el texto buscado.
+function normalizeSearchText(value) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLocaleLowerCase();
+}
+
+// Comprueba si una tarea coincide con la búsqueda actual.
 function matchesSearch(task) {
   if (!searchQuery) return true;
-  const haystack = `${task.title} ${task.description}`.toLocaleLowerCase();
-  return haystack.includes(searchQuery.toLocaleLowerCase());
+  const haystack = normalizeSearchText(`${task.title} ${task.description}`);
+  return haystack.includes(normalizeSearchText(searchQuery));
 }
 
 //Comprueba si una tarea coincide con el filtro actual y la búsqueda.
 function getFilteredTasks() {
   return tasks.filter((task) => {
     if (!matchesSearch(task)) return false;
-    if (currentFilter === FILTERS.PENDING) {
-      return !task.completed;
+    if (currentFilter === FILTERS.PENDING && task.completed) return false;
+    if (currentFilter === FILTERS.COMPLETED && !task.completed) return false;
+    if (
+      currentCategory !== ALL_CATEGORIES &&
+      task.category !== currentCategory
+    ) {
+      return false;
     }
-
-    if (currentFilter === FILTERS.COMPLETED) {
-      return task.completed;
-    }
-
     return true;
   });
 }
@@ -120,11 +143,14 @@ function createTaskElement(task) {
   item.dataset.id = String(task.id);
   item.classList.toggle("is-completed", task.completed);
 
-  find(".task-title", clone).textContent = task.title;
+  const display = find(".task-display", clone);
+  find(".task-title", display).textContent = task.title;
 
-  const description = find(".task-description", clone);
+  const description = find(".task-description", display);
   description.textContent = task.description;
   description.hidden = !task.description;
+  find(".task-category", display).textContent =
+    CATEGORIES.find((category) => category.value === task.category).label;
 
   const checkbox = find('input[type="checkbox"]', clone);
   checkbox.checked = task.completed;
@@ -136,6 +162,18 @@ function createTaskElement(task) {
     "aria-label",
     `Eliminar: ${task.title}`
   );
+  find(".edit-task", clone).setAttribute("aria-label", `Editar: ${task.title}`);
+
+  const editForm = find(".task-edit-form", clone);
+  const editTitle = find(".edit-title", editForm);
+  const editDescription = find(".edit-description", editForm);
+  const editCategory = find(".edit-category", editForm);
+  editTitle.value = task.title;
+  editTitle.setAttribute("aria-label", `Título de ${task.title}`);
+  editDescription.value = task.description;
+  editDescription.setAttribute("aria-label", `Descripción de ${task.title}`);
+  editCategory.value = task.category;
+  editCategory.setAttribute("aria-label", `Categoría de ${task.title}`);
 
   return clone;
 }
@@ -160,6 +198,9 @@ function renderTasks() {
   } else if (searchQuery) {
     elements.empty.textContent =
       "No hay tareas que coincidan con la búsqueda.";
+  } else if (currentCategory !== ALL_CATEGORIES) {
+    elements.empty.textContent =
+      "No hay tareas en esta categoría.";
   } else if (currentFilter === FILTERS.PENDING) {
     elements.empty.textContent =
       "No hay tareas pendientes.";
@@ -224,6 +265,7 @@ find("#task-form").addEventListener("submit", (event) => {
     title,
     description: String(fields.get("description") || "").trim(),
     completed: false,
+    category: String(fields.get("category") || "uncategorized"),
   });
   persist();
   form.reset();
@@ -261,21 +303,87 @@ find("#tasks").addEventListener("change", (event) => {
 
 // Elimina la tarea del botón pulsado, guarda el cambio y devuelve el foco a otra tarea.
 find("#tasks").addEventListener("click", (event) => {
-  const button = event.target.closest(".delete-task");
-  if (!button) return;
-  const item = button.closest(".task-item");
+  const item = event.target.closest(".task-item");
+  if (!item) return;
+
   const id = item.dataset.id;
+  const task = tasks.find((currentTask) => String(currentTask.id) === id);
+  if (!task) return;
+
+  const editButton = event.target.closest(".edit-task");
+  if (editButton) {
+    const editForm = find(".task-edit-form", item);
+    find(".task-display", item).hidden = true;
+    editForm.hidden = false;
+    editButton.hidden = true;
+    find(".edit-title", editForm).focus();
+    return;
+  }
+
+  const cancelButton = event.target.closest(".cancel-edit");
+  if (cancelButton) {
+    find(".task-edit-form", item).hidden = true;
+    find(".task-display", item).hidden = false;
+    find(".edit-task", item).hidden = false;
+    find(".edit-task", item).focus();
+    return;
+  }
+
+  const deleteButton = event.target.closest(".delete-task");
+  if (!deleteButton) return;
+
   const nextId = (item.nextElementSibling || item.previousElementSibling)?.dataset.id;
-  tasks = tasks.filter((task) => String(task.id) !== id);
+  tasks = tasks.filter((currentTask) => String(currentTask.id) !== id);
   persist();
   statusMessage = "Tarea eliminada.";
   render();
   const nextItem = [...find("#tasks").children].find((node) => node.dataset.id === nextId);
   (nextItem ? find('input[type="checkbox"]', nextItem) : find("#new-task")).focus();
 });
+
+// Guarda los cambios de una tarea editada, valida el título y vuelve a pintar la lista.
+find("#tasks").addEventListener("submit", (event) => {
+  if (!event.target.matches(".task-edit-form")) return;
+  event.preventDefault();
+
+  const item = event.target.closest(".task-item");
+  const task = tasks.find(
+    (currentTask) => String(currentTask.id) === item.dataset.id
+  );
+  if (!task) return;
+
+  const titleInput = find(".edit-title", event.target);
+  const title = titleInput.value.trim();
+  if (!title) {
+    titleInput.setCustomValidity("Escribe un título para la tarea.");
+    titleInput.reportValidity();
+    return;
+  }
+
+  titleInput.setCustomValidity("");
+  task.title = title;
+  task.description = find(".edit-description", event.target).value.trim();
+  task.category = find(".edit-category", event.target).value;
+  persist();
+  statusMessage = storageAvailable
+    ? "Tarea actualizada y guardada en este navegador."
+    : "";
+  render();
+  const updatedItem = [...elements.tasks.children].find(
+    (node) => node.dataset.id === String(task.id)
+  );
+  if (updatedItem) find(".edit-task", updatedItem).focus();
+});
+
+// Quita el error de validación del título en cuanto el usuario vuelve a escribir.
+find("#tasks").addEventListener("input", (event) => {
+  if (event.target.matches(".edit-title")) {
+    event.target.setCustomValidity("");
+  }
+});
 // Maneja la entrada de texto en el campo de búsqueda.
-find("#task-search-form").addEventListener("submit", (event) => {
-    if (event.target.name !== "query") return;
+find("#task-search-form").addEventListener("input", (event) => {
+  if (event.target.name !== "query") return;
   searchQuery = event.target.value.trim();
   renderTasks();
 });
@@ -299,14 +407,20 @@ function setFilter(filter) {
     const isActive = button.dataset.filter === currentFilter;
     button.setAttribute("aria-pressed", String(isActive));
   });
-
   render();
 }
 
+// Maneja los clics en los botones de filtro y el cambio de categoría.
 elements.filterButtons.forEach((button) => {
   button.addEventListener("click", () => {
     setFilter(button.dataset.filter);
   });
+});
+
+// Maneja el cambio de categoría en el filtro y vuelve a pintar la lista.
+elements.categoryFilter.addEventListener("change", (event) => {
+  currentCategory = event.target.value;
+  renderTasks();
 });
 
 render();

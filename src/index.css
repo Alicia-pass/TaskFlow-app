@@ -13,10 +13,10 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; overflow-x: hidden; }
-button, input, textarea { font: inherit; }
+button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
-button, input:not([type="checkbox"]) { min-height: 44px; }
-button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+button, input:not([type="checkbox"]), select { min-height: 44px; }
+button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
 h1, h2, h3, p, dl, dd { margin: 0; }
 button, input, textarea, label, p, dt, dd { font-size: 14px; } 
 [hidden] { display: none !important; }
@@ -43,7 +43,7 @@ h1 { font-size: 28px; font-weight: 600; letter-spacing: -.8px; margin-bottom: 8p
 .field-group { margin-bottom: 20px; }
 .field-group label { display: block; margin-bottom: 8px; font-weight: 500; }
 .required-note { color: var(--muted); font-weight: 400; }
-input:not([type="checkbox"]), textarea { display: block; width: 100%; padding: 12px 14px; border: 1px solid #dcd6e4; border-radius: 8px; background: white; color: #24212d; }
+input:not([type="checkbox"]), textarea, select { display: block; width: 100%; padding: 12px 14px; border: 1px solid #dcd6e4; border-radius: 8px; background: white; color: #24212d; }
 input::placeholder, textarea::placeholder { color: var(--muted); }
 textarea { min-height: 90px; resize: vertical; }
 .form-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; margin-top: 24px; }
@@ -67,9 +67,16 @@ textarea { min-height: 90px; resize: vertical; }
 .task-checkbox input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .checkbox-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .task-content { flex: 1; min-width: 0; padding-top: 10px; }
+.task-display { min-width: 0; }
 .task-title { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; line-height: 1.5; }
 .task-item.is-completed .task-title { text-decoration: line-through; color: var(--muted); }
 .task-description { margin-top: 4px; overflow-wrap: anywhere; white-space: pre-wrap; }
+.task-category { display: inline-block; margin-top: 8px; padding: 3px 9px; border-radius: 999px; background: #f4f0f9; color: #514b5c; font-size: 12px; }
+.task-actions { display: flex; align-items: flex-start; gap: 6px; }
+.edit-task { min-height: 44px; padding: 0 12px; }
+.task-edit-form { padding: 16px; border: 1px solid var(--border); border-radius: 8px; background: #fcfbfd; }
+.task-edit-form .field-group:last-of-type { margin-bottom: 0; }
+.task-edit-form .form-actions { margin-top: 16px; }
 .delete-task { display: grid; place-items: center; width: 44px; min-width: 44px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
 .delete-task:hover { background: #fef2f2; color: #b91c1c; }
 .delete-task svg { width: 18px; height: 18px; flex-shrink: 0; }
@@ -108,3 +115,10 @@ button:hover {transition: background-color 0.2s ease, color 0.2s ease;}
 .task-filters .filter-button {padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; background: white; color: #514b5c; font-size: 14px; font-weight: 500;}
 .task-filters button[aria-pressed="true"] {background: var(--accent); color: white; border-color: var(--accent);}
 .task-filters button:focus-visible {outline: 2px solid var(--accent); outline-offset: 4px;}
+.category-filter { display: grid; grid-template-columns: auto minmax(180px, 260px); align-items: center; gap: 12px; margin-bottom: 16px; }
+.category-filter label { font-size: 14px; font-weight: 500; }
+@media (max-width: 399px) {
+  .category-filter { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .task-actions { flex-direction: column; }
+  .edit-task { padding: 0 8px; }
+}

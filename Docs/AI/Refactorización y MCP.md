@@ -22,3 +22,36 @@ Hemos conservado todas las funcionalidades del código.
     8. Hemos documentado que hace cada función para mejorar el orden y la comprensión del código.
 
 
+# MCP
+
+Se ha configurado el servidor MCP de tipo Filesystem para Visual Studio Code en `.vscode/mcp.json`.
+Utilizamos Node.js que al iniciar el servidor por primera vez en comando `npx` descarga `@modelcontextprotocol/server-filesystem` si no está disponible.
+El servidor solo recibe acceso a la carpeta del proyecto (`${workspaceFolder}`).
+
+Este servidor nos ha permitido conectar los archivos del proyecto TaskFlow con un asistente de  inteligencia artificial.
+
+# Consultas realizadas
+
+Prompt 1: Analiza con MPC Filesystem toda la estructura del proyecto TaskFlow y explica para que sirve cada archivo y su relación. No modifiques nada del proyecto.
+
+Prompt 2: Analiza el código de TaskFlow y comprueba cómo se implementan las funcionalidades de crear, guardar, buscar, filtrar, completar y eliminar tareas. Comprueba también que los datos se almacenan en localStorage. No cambies el código.
+
+Prompt 3: Comprueba los elementos de index.html y relacionalos con las funciones que se utilizan en main.js. No modifiques nada.
+
+
+# Herramientas proporcionadas por Filesystem
+
+- directroy_tree : visualiza la estructura de directorios del archivo.
+- list_directory : muestra el contenido de la carpeta.
+- read_file : lee el contenido de un archivo.
+- read_multiples_files : lee varios archivos simultáneamente.
+
+# Resultados obtenidos
+
+Filesystem MPC permite consultar cualquier archivo del proyecto. Analiza el código con un contexto, en el que además explica detalladamente cada función y su relación. 
+Todas las consultas realizadas han sido para comprobar su funcionamiento y especificando que no modificara el código ni el proyecto.
+
+# Conclusión
+
+La integración de Filesystem ha permitido que la inteligencia artificial tenga acceso directo a todos los archivos del proyecto TaskFlow. Eso puede facilitar mucho el trabajo de consulta y comprobación de archivos. También creo que es una herramienta que ayuda bastante para poder tener en cuenta cuando tienes un gran volúmen de trabajo.
+

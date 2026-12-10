@@ -7,6 +7,9 @@ TaskFlow es una aplicación que permite la organización y la gestión de tus ta
 # Características
 - Gestionar tareas
 - Comprobar el estado de las tareas
+- Buscar en títulos y descripciones, ignorando mayúsculas y acentos
+- Filtrar por estado y categoría
+- Editar el título, la descripción y la categoría de una tarea
 
 # Tecnologías utilizadas
 - Visual Studio Code
