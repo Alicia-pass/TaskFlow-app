@@ -1,4 +1,4 @@
-## Prompts y experimentos con IA
+# Prompts y experimentos con IA
 
 # Asignación de roles
 
@@ -55,24 +55,24 @@ Resolución con IA:
 Para la resolución de el problema palantado se ha necesitado la inteligencia artificial, ya que por medios propios no se llegó a resolver el problema. 
 La respuesta de GitHub Copilot fue mucho más rápida y efectiva y tras probar los cambios y comprobar el funcionamiento se han aceptado.
 
-## Nuevas implementaciones
+# Nuevas implementaciones
 
-# Nuevos filtros
+## Nuevos filtros
 
 Se ha añadido un nuevo filtro para nuevas categorías: Trabajo, Personal, Estudio, Hogar y Sin categoría.
 
 Cuando se crea una tarea puedes asignar una nueva categoría, también se puede filtrar la lista de treas por estas nuevas categorías.
 
-# Búsqueda mejorada
+## Búsqueda mejorada
 
 Se ha mejorado, ya se podía buscar por título y descripción. Ahora también ignora si no se escribe el acento o si falta una mayúscula.
 
-# Edición de tareas
+## Edición de tareas
 
 Se ha implementado la edición en línea de cada tarea. Cada tarea tiene un nuevo botón para poder cambiar el título, la descripción y la categoría.
 
 
-## Comparación de GitHub y Cursor
+# Comparación de GitHub y Cursor
 
 | Aspecto | GitHub Copilot | Cursor |
 |---|---|---|

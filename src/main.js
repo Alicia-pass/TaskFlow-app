@@ -1,4 +1,6 @@
-const STORAGE_KEY = "taskflow-tasks";
+// Importamos las funciones de la API para interactuar con el backend
+import { createTask, deleteTask, getTasks, updateTask } from "./api/client.js";
+
 const find = (selector, root = document) => root.querySelector(selector);
 // Insertamos filtros
 const FILTERS = {
@@ -44,56 +46,17 @@ const elements = {
   taskTemplate,
   filterButtons: document.querySelectorAll(".filter-button"),
 };
+ // Estado de la aplicación
+let tasks = []
+let tasksLoaded = false;
+let tasksLoadFailed = false;
 
-let tasks = loadTasks();
-
-let storageAvailable = true;
 let statusMessage = "";
+// Estado de los filtros y búsqueda
+let statusIsError = false;
 let currentFilter = FILTERS.ALL;
 let currentCategory = ALL_CATEGORIES;
 let searchQuery = "";
-
-// Comprueba si un objeto es una tarea válida (tiene un título no vacío).
-function isValidTask(task) {
-  return (
-    task !== null &&
-    typeof task === "object" &&
-    !Array.isArray(task) &&
-    typeof task.title === "string" &&
-    task.title.trim().length > 0
-  );
-}
-
-// Lee las tareas guardadas en localStorage y descarta las que no tienen un título válido.
-function loadTasks() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-
-    if (!Array.isArray(saved)) return [];
-
-    return saved
-      .filter(isValidTask)
-      .map((task) => ({
-        ...task,
-        id: task.id ?? crypto.randomUUID(),
-        description: typeof task.description === "string" ? task.description : "",
-        completed: Boolean(task.completed),
-        category: CATEGORIES.some((category) => category.value === task.category)
-          ? task.category
-          : "uncategorized",
-      }));
-  } catch {
-    return [];
-  }
-}
-
-// Guarda la lista de tareas en localStorage y marca si el almacenamiento está disponible.
-function persist() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-    storageAvailable = true;
-  } catch { storageAvailable = false; }
-}
 
 // Actualiza los contadores de total, pendientes, completadas y el texto del recuento.
 function renderStatistics() {
@@ -164,6 +127,7 @@ function createTaskElement(task) {
   );
   find(".edit-task", clone).setAttribute("aria-label", `Editar: ${task.title}`);
 
+  // Rellenamos el formulario de edición con los datos de la tarea
   const editForm = find(".task-edit-form", clone);
   const editTitle = find(".edit-title", editForm);
   const editDescription = find(".edit-description", editForm);
@@ -192,38 +156,48 @@ function renderTasks() {
 
   if (filteredTasks.length > 0) {
     elements.empty.textContent = "";
-  } else if (tasks.length === 0) {
+  } else if (tasksLoadFailed) { // Si la carga de tareas falló, mostrar un mensaje de error
+    elements.empty.textContent = "No se pudieron cargar las tareas.";
+  } else if (!tasksLoaded) { // Si las tareas aún no se han cargado, mostrar un mensaje de carga
+    elements.empty.textContent = "Cargando tareas...";
+  } else if (tasks.length === 0) { // Si no hay tareas, mostrar un mensaje indicando que no hay tareas
     elements.empty.textContent =
       "Todavía no tienes tareas.\nAñade tu primera tarea.";
-  } else if (searchQuery) {
+  } else if (searchQuery) { // Si hay una búsqueda activa, mostrar un mensaje indicando que no hay tareas que coincidan con la búsqueda
     elements.empty.textContent =
       "No hay tareas que coincidan con la búsqueda.";
-  } else if (currentCategory !== ALL_CATEGORIES) {
+  } else if (currentCategory !== ALL_CATEGORIES) { // Si hay un filtro de categoría activo, mostrar un mensaje indicando que no hay tareas en esa categoría
     elements.empty.textContent =
       "No hay tareas en esta categoría.";
-  } else if (currentFilter === FILTERS.PENDING) {
+  } else if (currentFilter === FILTERS.PENDING) { // Si el filtro de pendientes está activo, mostrar un mensaje indicando que no hay tareas pendientes
     elements.empty.textContent =
       "No hay tareas pendientes.";
-  } else if (currentFilter === FILTERS.COMPLETED) {
+  } else if (currentFilter === FILTERS.COMPLETED) { // Si el filtro de completadas está activo, mostrar un mensaje indicando que no hay tareas completadas
     elements.empty.textContent =
       "No hay tareas completadas.";
-  } else {
+  } else { // Si no hay tareas que coincidan con el filtro y la búsqueda, mostrar un mensaje indicando que no hay tareas
     elements.empty.textContent = "No hay ninguna tarea.";
   }
 }
 
-// Muestra el mensaje de estado, o un aviso si no se puede usar el almacenamiento.
+// Muestra el último resultado o error de comunicación con la API.
 function renderStatus() {
   const status = elements.status;
-  status.classList.toggle("is-warning", !storageAvailable);
-  status.textContent = storageAvailable ? statusMessage
-    : "No se pueden guardar los cambios en este navegador. Solo se conservarán mientras la página siga abierta.";
+  status.classList.toggle("is-warning", statusIsError);
+  status.textContent = statusMessage;
 }
 
 // Vuelve a dibujar estadísticas, lista de tareas y mensaje de estado.
 function render() {
   renderStatistics();
   renderTasks();
+  renderStatus();
+}
+
+// Muestra un mensaje de estado y si es un error, cambia el estilo del mensaje.
+function showStatus(message, isError = false) {
+  statusMessage = message;
+  statusIsError = isError;
   renderStatus();
 }
 
@@ -247,31 +221,36 @@ find("#task-form").addEventListener("keydown", (event) => {
   }
 });
 
-// Crea una tarea nueva a partir del formulario, la guarda y actualiza la vista.
-find("#task-form").addEventListener("submit", (event) => {
+// Crea una tarea nueva en la API y actualiza la vista con su respuesta.
+find("#task-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
   const fields = new FormData(form);
   const title = String(fields.get("title") || "").trim();
   const titleInput = find("#task-title");
-  if (!title) {
-    titleInput.setCustomValidity("Escribe un título para la tarea.");
+  if (title.length < 3) { // Validación del título de la tarea
+    titleInput.setCustomValidity("Escribe un título de al menos 3 caracteres.");
     titleInput.reportValidity();
     return;
   }
   titleInput.setCustomValidity("");
-  tasks.push({
-    id: crypto.randomUUID(),
-    title,
-    description: String(fields.get("description") || "").trim(),
-    completed: false,
-    category: String(fields.get("category") || "uncategorized"),
-  });
-  persist();
-  form.reset();
-  statusMessage = storageAvailable ? "Tarea añadida y guardada en este navegador." : "";
-  render();
-  setFormOpen(false);
+
+  // Creamos la tarea en la API y actualizamos la lista de tareas con la respuesta.
+  showStatus("Añadiendo tarea...");
+  try {
+    const task = await createTask({
+      title,
+      description: String(fields.get("description") || "").trim(),
+      category: String(fields.get("category") || "uncategorized"),
+    });
+    tasks.push(task);
+    form.reset();
+    showStatus("Tarea añadida.");
+    render();
+    setFormOpen(false);
+  } catch (error) {
+    showStatus(`No se pudo añadir la tarea: ${error.message}`, true);
+  }
 });
 
 // Quita el error de validación del título en cuanto el usuario vuelve a escribir.
@@ -280,29 +259,40 @@ find("#task-title").addEventListener("input", (event) => event.target.setCustomV
 find("#task-form").addEventListener("reset", () => {
   find("#task-title").setCustomValidity("");
   statusMessage = "";
+  statusIsError = false;
   renderStatus();
   setFormOpen(false);
 });
 
-// Marca una tarea como completada o pendiente al cambiar su casilla.
-find("#tasks").addEventListener("change", (event) => {
+// Marca una tarea como completada o pendiente mediante la API.
+find("#tasks").addEventListener("change", async (event) => {
   if (!event.target.matches('input[type="checkbox"]')) return;
   const id = event.target.closest(".task-item").dataset.id;
   const task = tasks.find((item) => String(item.id) === id);
   if (!task) return;
-  task.completed = event.target.checked;
-  persist();
-  statusMessage = task.completed ? "Tarea completada." : "Tarea marcada como pendiente.";
-  const item = event.target.closest(".task-item");
-  item.classList.toggle("is-completed", task.completed);
-  find(".checkbox-label", item).textContent = `${task.completed ? "Marcar como pendiente" : "Completar"}: ${task.title}`;
-  renderStatistics();
-  renderStatus();
-  renderTasks();
+  // Actualizamos la tarea en la API y la lista de tareas con la respuesta.
+  showStatus("Actualizando tarea...");
+  try {
+    const updatedTask = await updateTask(task.id, {
+      completed: event.target.checked,
+    });
+    tasks = tasks.map((currentTask) =>
+      currentTask.id === task.id ? updatedTask : currentTask
+    );
+    showStatus(
+      updatedTask.completed
+        ? "Tarea completada."
+        : "Tarea marcada como pendiente."
+    );
+    render();
+  } catch (error) {
+    showStatus(`No se pudo actualizar la tarea: ${error.message}`, true);
+    renderTasks();
+  }
 });
 
-// Elimina la tarea del botón pulsado, guarda el cambio y devuelve el foco a otra tarea.
-find("#tasks").addEventListener("click", (event) => {
+// Elimina la tarea en la API y devuelve el foco a otra tarea.
+find("#tasks").addEventListener("click", async (event) => {
   const item = event.target.closest(".task-item");
   if (!item) return;
 
@@ -310,6 +300,7 @@ find("#tasks").addEventListener("click", (event) => {
   const task = tasks.find((currentTask) => String(currentTask.id) === id);
   if (!task) return;
 
+  // Si se pulsa el botón de editar, muestra el formulario de edición y oculta la vista de la tarea.
   const editButton = event.target.closest(".edit-task");
   if (editButton) {
     const editForm = find(".task-edit-form", item);
@@ -320,6 +311,7 @@ find("#tasks").addEventListener("click", (event) => {
     return;
   }
 
+  // Si se pulsa el botón de cancelar edición, oculta el formulario de edición y muestra la vista de la tarea.
   const cancelButton = event.target.closest(".cancel-edit");
   if (cancelButton) {
     find(".task-edit-form", item).hidden = true;
@@ -333,16 +325,22 @@ find("#tasks").addEventListener("click", (event) => {
   if (!deleteButton) return;
 
   const nextId = (item.nextElementSibling || item.previousElementSibling)?.dataset.id;
-  tasks = tasks.filter((currentTask) => String(currentTask.id) !== id);
-  persist();
-  statusMessage = "Tarea eliminada.";
-  render();
-  const nextItem = [...find("#tasks").children].find((node) => node.dataset.id === nextId);
-  (nextItem ? find('input[type="checkbox"]', nextItem) : find("#new-task")).focus();
+  // Eliminamos la tarea en la API y actualizamos la lista de tareas con la respuesta.
+  showStatus("Eliminando tarea...");
+  try {
+    await deleteTask(id);
+    tasks = tasks.filter((currentTask) => String(currentTask.id) !== id);
+    showStatus("Tarea eliminada.");
+    render();
+    const nextItem = [...find("#tasks").children].find((node) => node.dataset.id === nextId);
+    (nextItem ? find('input[type="checkbox"]', nextItem) : find("#new-task")).focus();
+  } catch (error) {
+    showStatus(`No se pudo eliminar la tarea: ${error.message}`, true);
+  }
 });
 
-// Guarda los cambios de una tarea editada, valida el título y vuelve a pintar la lista.
-find("#tasks").addEventListener("submit", (event) => {
+// Guarda en la API los cambios de una tarea editada y vuelve a pintar la lista.
+find("#tasks").addEventListener("submit", async (event) => {
   if (!event.target.matches(".task-edit-form")) return;
   event.preventDefault();
 
@@ -354,25 +352,34 @@ find("#tasks").addEventListener("submit", (event) => {
 
   const titleInput = find(".edit-title", event.target);
   const title = titleInput.value.trim();
-  if (!title) {
-    titleInput.setCustomValidity("Escribe un título para la tarea.");
+  // Validación del título de la tarea editada
+  if (title.length < 3) {
+    titleInput.setCustomValidity("Escribe un título de al menos 3 caracteres.");
     titleInput.reportValidity();
     return;
   }
 
   titleInput.setCustomValidity("");
-  task.title = title;
-  task.description = find(".edit-description", event.target).value.trim();
-  task.category = find(".edit-category", event.target).value;
-  persist();
-  statusMessage = storageAvailable
-    ? "Tarea actualizada y guardada en este navegador."
-    : "";
-  render();
-  const updatedItem = [...elements.tasks.children].find(
-    (node) => node.dataset.id === String(task.id)
-  );
-  if (updatedItem) find(".edit-task", updatedItem).focus();
+  // Actualizamos la tarea en la API y la lista de tareas con la respuesta.
+  showStatus("Actualizando tarea...");
+  try {
+    const updatedTask = await updateTask(task.id, {
+      title,
+      description: find(".edit-description", event.target).value.trim(),
+      category: find(".edit-category", event.target).value,
+    });
+    tasks = tasks.map((currentTask) =>
+      currentTask.id === task.id ? updatedTask : currentTask
+    );
+    showStatus("Tarea actualizada.");
+    render();
+    const updatedItem = [...elements.tasks.children].find(
+      (node) => node.dataset.id === String(task.id)
+    );
+    if (updatedItem) find(".edit-task", updatedItem).focus();
+  } catch (error) {
+    showStatus(`No se pudo actualizar la tarea: ${error.message}`, true);
+  }
 });
 
 // Quita el error de validación del título en cuanto el usuario vuelve a escribir.
@@ -422,5 +429,27 @@ elements.categoryFilter.addEventListener("change", (event) => {
   currentCategory = event.target.value;
   renderTasks();
 });
+
+// Carga las tareas desde la API al iniciar la aplicación y maneja errores.
+getTasks()
+  .then((loadedTasks) => {
+    tasks = loadedTasks.map((task) => ({
+      ...task,
+      description: typeof task.description === "string" ? task.description : "",
+      completed: Boolean(task.completed),
+      category: CATEGORIES.some((category) => category.value === task.category)
+        ? task.category
+        : "uncategorized",
+    }));
+    tasksLoaded = true;
+    render();
+  })
+  // Maneja errores de carga de tareas desde la API y se actualiza.
+  .catch((error) => {
+    tasksLoaded = true;
+    tasksLoadFailed = true;
+    showStatus(`No se pudieron cargar las tareas: ${error.message}`, true);
+    render();
+  });
 
 render();

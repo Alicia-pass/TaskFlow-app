@@ -37,7 +37,7 @@ h1 { font-size: 28px; font-weight: 600; letter-spacing: -.8px; margin-bottom: 8p
 .total-dot { background: #8a8394; }
 .pending-dot { background: #d97706; }
 .completed-dot { background: #059669; }
-.storage-note { margin-top: auto; padding-top: 24px; border-top: 1px solid #dfd7e9; }
+.server-note { margin-top: auto; padding-top: 24px; border-top: 1px solid #dfd7e9; }
 .task-form { padding: 24px; margin-bottom: 28px; border: 1px solid var(--border); border-radius: 10px; background: #fcfbfd; }
 .task-form h2 { font-size: 16px; font-weight: 600; margin-bottom: 22px; }
 .field-group { margin-bottom: 20px; }
@@ -92,7 +92,7 @@ textarea { min-height: 90px; resize: vertical; }
   .wordmark { margin-bottom: 30px; font-size: 20px; }
   .statistics { gap: 24px; padding: 24px; border-left: 0; border-top: 1px solid var(--border); }
   .stat-list { gap: 18px; }
-  .storage-note { padding-top: 18px; }
+  .server-note { padding-top: 18px; }
   .task-form { padding: 18px; }
 }
 @media (max-width: 399px) {

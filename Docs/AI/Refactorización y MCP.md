@@ -54,4 +54,3 @@ Todas las consultas realizadas han sido para comprobar su funcionamiento y espec
 # Conclusión
 
 La integración de Filesystem ha permitido que la inteligencia artificial tenga acceso directo a todos los archivos del proyecto TaskFlow. Eso puede facilitar mucho el trabajo de consulta y comprobación de archivos. También creo que es una herramienta que ayuda bastante para poder tener en cuenta cuando tienes un gran volúmen de trabajo.
-
