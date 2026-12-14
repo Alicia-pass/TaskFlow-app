@@ -1,5 +1,9 @@
 // Dirección de la API
-export const API_URL = "http://localhost:3000/api/v1/tasks";
+export const API_URL = import.meta.env.DEV 
+? "http://localhost:3000/api/v1/tasks" 
+: "https://taskflow.vercel.app/api/v1/tasks";
+  
+
 
 // Función para realizar solicitudes a la API
 async function request(path = "", options = {}) {
