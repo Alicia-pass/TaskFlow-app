@@ -22,14 +22,26 @@ La aplicación utiliza la arquitectura cliente-servidor, donde el frontend se co
 - Nodemon: reinicio automático del servidor
 - Thunder Client: pruebas de endpoints
 
-# Instalación
--Clonar el repositorio : https://github.com/Alicia-pass/TaskFlow-app
--Instalar la dependencia: npm install
--Iniciar el servidor: npm run dev
--Copiar el servidor: http://localhost:8443/
+# Abrir TaskFlow
+
+## Abrir con Vercel
+
+Copiar el enlace en el navegador: https://taskflow-app1-five.vercel.app/
+
+# Instalación en un servidor local
+
+- Clonar el repositorio : https://github.com/Alicia-pass/TaskFlow-app
+- Instalar la dependencia raíz: npm install
+- Instalar el servidor: cd server y npm install
+- Iniciar el servidor(desde la carpeta server): npm run dev
+- Iniciar el frontend: npx vite
+- Copiar el servidor en el navegador
+
+Nota: actualmente las tareas se guardan en la memoria del servidor.
 
 # Arquitectura de carpetas
 
+```text
 App_TaskFlow
 |
 |---api/            #Despliegue para Vercel
@@ -76,6 +88,7 @@ App_TaskFlow
 |---README.md
 |
 |---[Otros archivos y carpetas del proyecto]
+```
 
 
 # Funcionamiento del middleware
@@ -158,8 +171,6 @@ La API utiliza los siguientes códigos HTTP para indicar el resultado de las ope
 | 400 | Bad Request | Datos incorrectos |
 | 404 | Not Found | Se intenta eliminar una tarea que no existe |
 | 500 | Internal Server Error | Error interno del servidor | 
-
-
 
 
 # Estructura
