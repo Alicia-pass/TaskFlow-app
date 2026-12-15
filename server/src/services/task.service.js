@@ -1,15 +1,24 @@
-const { randomUUID } = require('crypto');
+const { randomUUID } = require('node:crypto');
+
+// Importar la clase Redis desde el paquete @upstash/redis
+const { Redis } = require("@upstash/redis");
+
+const redis = Redis.fromEnv();
+const TASKS_KEY = "taskflow:tasks";
 
 // Array que almacena las tareas en memoria
-let tasks = [];
+async function leerTareas() {
+  return (await redis.get(TASKS_KEY)) || [];
+}
 
 // Obtener todas las tareas
-const obtenerTodas = () => {
-    return tasks;
+const obtenerTodas = async () => {
+    return await leerTareas();
 };
 
 // Crear una tarea
-const crearTarea = (data) => {
+const crearTarea = async (data) => {
+    const tasks = await leerTareas();
     const nuevaTarea = {
         id: randomUUID(),
         title: data.title.trim(),
@@ -20,12 +29,14 @@ const crearTarea = (data) => {
 
     // Agregar la nueva tarea al array
     tasks.push(nuevaTarea);
+    await redis.set(TASKS_KEY, tasks);
 
     return nuevaTarea;
 };
 
 // Actualizar una tarea
-const actualizarTarea = (id, changes) => {
+const actualizarTarea = async (id, changes) => {
+    const tasks = await leerTareas();
     const task = tasks.find(task => String(task.id) === String(id));
 
     if (!task) {
@@ -37,11 +48,13 @@ const actualizarTarea = (id, changes) => {
     if (changes.completed !== undefined) task.completed = changes.completed;
     if (changes.category !== undefined) task.category = changes.category;
 
+    await redis.set(TASKS_KEY, tasks);
     return task;
 };
 
 // Eliminar una tarea
-const eliminarTarea = (id) => {
+const eliminarTarea = async (id) => {
+    const tasks = await leerTareas();
     const indice = tasks.findIndex(
         task => String(task.id) === String(id)
     );
@@ -52,6 +65,7 @@ const eliminarTarea = (id) => {
 
     // Eliminar la tarea del array
     tasks.splice(indice, 1);
+    await redis.set(TASKS_KEY, tasks);
 };
 
 // Exportar los métodos

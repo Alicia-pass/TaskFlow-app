@@ -1,14 +1,17 @@
 const taskService = require('../services/task.service');
 
 // Obtener todas las tareas - código del controlador 200
-const obtenerTareas = (req, res, next) => {
-    const tareas = taskService.obtenerTodas();
-
-    res.status(200).json(tareas);
+const obtenerTareas = async (req, res, next) => {
+    try {
+        const tareas = await taskService.obtenerTodas();
+        res.status(200).json(tareas);
+    } catch (error) {
+        next(error); // Pasar el error al middleware de manejo de errores
+    }
 };
 
 // Crear una tarea - código del controlador 201
-const crearTarea = (req, res, next) => {
+const crearTarea = async (req, res, next) => {
     const { title, description, category } = req.body;
 
     // Validar el título
@@ -30,19 +33,22 @@ const crearTarea = (req, res, next) => {
             error: 'La categoría no es válida.'
         });
     }
+    try {
+        const nuevaTarea = await taskService.crearTarea({
+            title,
+            description,
+            category,
+        });
 
-    // Crear la nueva tarea utilizando el servicio
-    const nuevaTarea = taskService.crearTarea({
-        title,
-        description,
-        category
-    });
+        return res.status(201).json(nuevaTarea);
+    } catch (error) {
+        return next(error);
+    }
+    }
 
-    res.status(201).json(nuevaTarea);
-};
 
 // Actualizar una tarea - código del controlador 200
-const actualizarTarea = (req, res, next) => {
+const actualizarTarea = async (req, res, next) => {
     const { id } = req.params;
     const changes = req.body;
     const validFields = ['title', 'description', 'completed', 'category'];
@@ -86,7 +92,7 @@ const actualizarTarea = (req, res, next) => {
     }
 
     try {
-        const updatedTask = taskService.actualizarTarea(id, changes);
+        const updatedTask = await taskService.actualizarTarea(id, changes);
         return res.status(200).json(updatedTask);
     } catch (error) {
         next(error);
@@ -94,12 +100,12 @@ const actualizarTarea = (req, res, next) => {
 };
 
 // Eliminar una tarea - código del controlador 204
-const eliminarTarea = (req, res,next) => {
+const eliminarTarea = async (req, res, next) => {
     const { id } = req.params;
 
     // Capturar errores al eliminar la tarea y lo devuelve con el código de estado correspondiente
     try {
-        taskService.eliminarTarea(id);
+        await taskService.eliminarTarea(id);
 
         return res.status(204).send();
 
