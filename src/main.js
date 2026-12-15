@@ -442,6 +442,7 @@ getTasks()
         : "uncategorized",
     }));
     tasksLoaded = true;
+    tasksLoadFailed = false;
     render();
   })
   // Maneja errores de carga de tareas desde la API y se actualiza.
