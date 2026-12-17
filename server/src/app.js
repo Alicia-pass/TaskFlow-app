@@ -24,6 +24,7 @@ app.use((err, req, res, next) => {
             error: 'La tarea no existe.'
         });
     }
+    console.error('Error interno de la API:', err.message);
     // Devolver un error genérico para otros errores
     return res.status(500).json({
         error: 'Error interno del servidor.'
